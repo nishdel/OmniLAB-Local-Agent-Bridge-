@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:54af51fbbc27991e336223304e847ce4020a0e66e1f9403bf60b8632fa4f8b11",
+  "claims": [
+    {
+      "id": "claim_1758f3ce08754df2b1ffa2789fd54744",
+      "statement": "The workflow preserves Codex direct work, read-only local advisory through Ollama without OpenHands, and bounded implementation through OpenHands.",
+      "evidence": [
+        {
+          "resource": "repo://docs/WORKFLOW.md",
+          "version": "repo-file-v1:sha256:672a2c1c59b7127965b48073377406ce2a4993bbb288f75fb5afa24769f30514"
+        }
+      ]
+    },
+    {
+      "id": "claim_d74da63c5ef140428113395c3c891b8d",
+      "statement": "The knowledge plan separates maintained project records, original Open WebUI conversations, native memories, skills and derived indexes.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/PLAN.md",
+          "version": "repo-file-v1:sha256:bdff8e4c8c8d5c860bb4ec7257c7ab454f351f9057beeda8295e1ffb39b75684"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

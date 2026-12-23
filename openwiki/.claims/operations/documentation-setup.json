@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5ce0114a8ce28252079e01a975a6bbe09e7e1ab4cdeb9b03647f0b2804b19590",
+  "claims": [
+    {
+      "id": "claim_b063f7d870094d1ca5b122c82576b95b",
+      "statement": "The OpenWiki MCP launcher sets a D-drive relative private state directory and disables optional OpenWiki telemetry and LangSmith/LangChain tracing before importing the server.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/openwiki-host.mjs",
+          "version": "repo-file-v1:sha256:879f7c9cddf7c434890e357686774692078db6f5718ffaf68de4340100ae08fa"
+        }
+      ]
+    },
+    {
+      "id": "claim_07d32d36895849c390635e575dc6bf01",
+      "statement": "The local installer adapter refuses an OpenWiki version other than 0.7.2 and delegates installation/status/uninstallation to the pinned native installer.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/install-openwiki.mjs",
+          "version": "repo-file-v1:sha256:1b122d05e174778b2b7f7ade09a98c706597abdceaaa2cc4431441e5852b5966"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee3cb6769fbf4b12b2fcbb681be0394d",
+      "statement": "Maintained repository notes route to canonical sources and the review contract requires candidate evidence, explained changes, draft fixes and human integration review without granting runtime permissions.",
+      "evidence": [
+        {
+          "resource": "repo://REPO-NOTES.md",
+          "version": "repo-file-v1:sha256:a56b2af1a0824e9c0b26407b02ef235cfb5f0fe0c17dfacf6a733a663c79b333"
+        },
+        {
+          "resource": "repo://REVIEW.md",
+          "version": "repo-file-v1:sha256:3d7d5f3f34b12263fb8c4fe9314fa12da039f55bd13fb86138b4bcf7fb8fca9a"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fbcec176476df3dd2031e40e97c7455040503137bb2bae0e5e5de9368993b404",
+  "claims": [
+    {
+      "id": "claim_863574ec2a79425b90eb86e20a09aa46",
+      "statement": "The maintained setup guide supports standalone viewing without OmniLAB or a language model and separates that from provider-backed standalone generation.",
+      "evidence": [
+        {
+          "resource": "repo://docs/OPENWIKI-SETUP.md",
+          "version": "repo-file-v1:sha256:072741f05e14526f97c0260f62353429218d2c3e37692e03f787afdfcc3cc950"
+        }
+      ]
+    },
+    {
+      "id": "claim_091a9a053113404cbace0f30cd70a121",
+      "statement": "The starting guide routes users to maintained architecture, workflow, operations, recovery and testing records and warns that refreshed documentation does not re-date tests.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/START-HERE.md",
+          "version": "repo-file-v1:sha256:67a91f787917506d1fa7ab3a66e89c7aeb42a5fdc0d252be4fea84f1c73c8779"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6a4883fa22f4fd69a00cb35e00418bb",
+      "statement": "Maintained repository notes route to canonical sources and the review contract requires candidate evidence, explained changes, draft fixes and human integration review without granting runtime permissions.",
+      "evidence": [
+        {
+          "resource": "repo://REPO-NOTES.md",
+          "version": "repo-file-v1:sha256:a56b2af1a0824e9c0b26407b02ef235cfb5f0fe0c17dfacf6a733a663c79b333"
+        },
+        {
+          "resource": "repo://REVIEW.md",
+          "version": "repo-file-v1:sha256:3d7d5f3f34b12263fb8c4fe9314fa12da039f55bd13fb86138b4bcf7fb8fca9a"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

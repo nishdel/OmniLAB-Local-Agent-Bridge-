@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f1f90e751d8dc24134e66ba9b3221382db2c2248aa18f7299b19f4edf53cb7a9",
+  "claims": [
+    {
+      "id": "claim_52158d8a6f6b4ee9b82f2b1b492972d3",
+      "statement": "The knowledge documentation distinguishes original conversation history from selected durable memory and rebuildable indexes.",
+      "evidence": [
+        {
+          "resource": "repo://docs/KNOWLEDGE-SYSTEM.md",
+          "version": "repo-file-v1:sha256:2cf25bff72b544ce60e7fa9743bab1495bc52e9a267cd593b9cf853b4d767fbe"
+        }
+      ]
+    },
+    {
+      "id": "claim_aba592cc0ff74fa896015df4fe522421",
+      "statement": "The knowledge documentation distinguishes implemented, tested, blocked and proposed states and does not equate a scan date with a test execution date.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/START-HERE.md",
+          "version": "repo-file-v1:sha256:67a91f787917506d1fa7ab3a66e89c7aeb42a5fdc0d252be4fea84f1c73c8779"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

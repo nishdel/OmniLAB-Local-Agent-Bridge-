@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "status": "unqualified",
+  "live_inference_approved": false,
+  "selected": null,
+  "candidates": [
+    {"model": "qwen3.8:27b", "digest": "aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813"},
+    {"model": "gpt-oss:20b", "digest": "9ba9cc2b4e02463b933096090530aef679d534dd91ecc9afadfb2dbfdc59f3c5"}
+  ],
+  "selection": "Known consequential defect recall, then false positives, then measured resource fit and latency",
+  "required_evidence": ["seeded correctness findings", "seeded security findings", "clean changes", "source citation validity", "cancellation", "RAM and VRAM admission", "exact identity"],
+  "limits": {"output_tokens": 1536, "transport_retries": 0, "parallel_inference": 1},
+  "automatic_fixes": false,
+  "strata": "compatibility preparation only; not activated"
+}

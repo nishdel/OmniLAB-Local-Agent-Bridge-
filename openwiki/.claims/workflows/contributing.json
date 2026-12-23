@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:67376f48bb8ee625f711634c432ee0e61dfe1815b9d26476c258334db3055c57",
+  "claims": [
+    {
+      "id": "claim_1c7c4d940e88477eab3caef2df6b7a8f",
+      "statement": "AGENTS.md requires a documentation-impact check and a project-only structured handoff, and states that the checkpoint is instruction-based rather than an automatic lifecycle hook.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:3d771bf9f2073aec45679a20582a86077747659c3b7ca878d6e0bc470e690209"
+        }
+      ]
+    },
+    {
+      "id": "claim_8941e4d09eff4a6f815c195b20e61d99",
+      "statement": "The skill registry adapter checks approved runtime/hash/version before export and supports managed Codex activation and rollback without granting tool permissions.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/skill_registry.py",
+          "version": "repo-file-v1:sha256:6e2752f913b10432159cf5e62fbdf6208c000b68afb819db736e8523bacfa19b"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a5f0508264448649567e170c4460fa3",
+      "statement": "Maintained repository notes route to canonical sources and the review contract requires candidate evidence, explained changes, draft fixes and human integration review without granting runtime permissions.",
+      "evidence": [
+        {
+          "resource": "repo://REPO-NOTES.md",
+          "version": "repo-file-v1:sha256:a56b2af1a0824e9c0b26407b02ef235cfb5f0fe0c17dfacf6a733a663c79b333"
+        },
+        {
+          "resource": "repo://REVIEW.md",
+          "version": "repo-file-v1:sha256:3d7d5f3f34b12263fb8c4fe9314fa12da039f55bd13fb86138b4bcf7fb8fca9a"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

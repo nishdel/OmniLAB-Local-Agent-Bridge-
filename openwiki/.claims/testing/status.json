@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a20e2753420d7b181624f13ce0c509722f7ff4205dff78cd4a7751ab758f06f8",
+  "claims": [
+    {
+      "id": "claim_31e830675c6a4c73a1a71365c61a8269",
+      "statement": "The service test starts real disposable worker processes and exercises HTTP access, file change, unavailable-source retention and restart.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/test_service.py",
+          "version": "repo-file-v1:sha256:6a435926c9c4dfabe868f55b9b73b453c16efe65ee89e844b74ab0c9240edc55"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f78be381b154517af804b1f5261c67a",
+      "statement": "The outcome test keeps proposals classified and rejects unreviewed, personal-scope or unsupported observed-test records.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/test_outcomes.py",
+          "version": "repo-file-v1:sha256:aeb87f5dc7f7ff54c11796a2977c7651b434c8b39b5d438b69081346dac34877"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

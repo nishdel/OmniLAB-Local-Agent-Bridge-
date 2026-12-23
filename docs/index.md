@@ -18,6 +18,9 @@ active configuration and dated live evidence are distinct states.
 | Your question | Canonical guide |
 |---|---|
 | What does OmniLAB do? | [Overview](../README.md) |
+| How do local documentation, shared skills and chat knowledge fit together? | [Knowledge system and actual integration status](KNOWLEDGE-SYSTEM.md) |
+| How is OpenWiki installed, used standalone, and added to another project? | [OpenWiki setup](OPENWIKI-SETUP.md) |
+| How do I sync docs, recall chats and correct memories? | [Open WebUI knowledge and memory](OPENWEBUI-KNOWLEDGE.md) |
 | How do I try a bounded advisory task? | [Quickstart](QUICKSTART.md) |
 | What do the controls and job states mean? | [User guide](USER-GUIDE.md) |
 | How do the three task lanes and two inference providers relate? | [Workflow and source-linked diagrams](WORKFLOW.md) |
@@ -57,3 +60,5 @@ Historical release reports are grouped under [releases](releases/README.md);
 their findings remain intact and the website retains the previous page URLs.
 Use this index and the current workflow for navigation; do not treat
 an older successful probe as current permission to run another model or lane.
+
+Repository workflow: [repo notes](../REPO-NOTES.md), [review contract](../REVIEW.md), and [scoped project workspaces](PROJECT-WORKSPACES.md).

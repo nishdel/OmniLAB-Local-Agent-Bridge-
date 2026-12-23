@@ -1,0 +1,23 @@
+# Private deployment/session data never becomes repository wiki evidence.
+.git/
+.codex/
+.agents/
+.aws/
+.env*
+.venv/
+node_modules/
+knowledge-system/.local/
+knowledge-system/tools/openwiki/node_modules/
+data/
+benchmarks/
+release-staging/
+private/
+sessions/
+rollouts/
+*.sqlite*
+*.db
+*.log
+*.jsonl
+*.png
+*.jpg
+*.jpeg

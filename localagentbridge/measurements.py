@@ -7,7 +7,8 @@ from .companion_store import encode
 PHASES = {'planning', 'handoff', 'queue', 'model_loading', 'local_inference', 'review', 'repair',
           'verification', 'integration', 'end_to_end', 'operator'}
 METRICS = {'cloud_input_tokens', 'cloud_cached_input_tokens', 'cloud_output_tokens', 'local_input_tokens',
-           'local_output_tokens', 'elapsed_seconds', 'retries', 'corrections', 'accepted', 'interventions'}
+           'local_output_tokens', 'elapsed_seconds', 'retries', 'corrections', 'accepted', 'interventions',
+           'iterations', 'human_interventions', 'codex_interventions', 'cloud_reasoning_tokens'}
 
 
 def record(store, job_id, key, phase, metrics, kind, evidence):

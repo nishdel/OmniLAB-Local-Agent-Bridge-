@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:99da2bb86642481b0541e0ef5e30a644e0daf15cc97fc6c9aae50d62c3a8b7d9",
+  "claims": [
+    {
+      "id": "claim_93710cc7f0dc4df7a4c1907a54849d40",
+      "statement": "The documentation service binds only 127.0.0.1, uses an owner-scoped stop marker and does not invoke inference or downstream synchronization.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/service.py",
+          "version": "repo-file-v1:sha256:e3e375fa484b26c80c9c35253eef5119b18b26082f435f184e1969368706c67d"
+        }
+      ]
+    },
+    {
+      "id": "claim_465fef8df4ad4b059d56f0d969039ffb",
+      "statement": "The catalog retains its prior complete checkpoint when a scoped scan fails and rejects unavailable sources for active lookup.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/catalog.py",
+          "version": "repo-file-v1:sha256:dc1d035900116386402faf7ffb2b6563b5583a471cdf081df2ca416eed7e5339"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

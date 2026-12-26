@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ed1a0706126c0af177cd138b360520cbfd08cb308b5be5c58db9aec32a985a2d",
+  "claims": [
+    {
+      "id": "claim_9669b441c0064e0186391f34cac3f2c6",
+      "statement": "The memory adapter keeps original chats and active facts in native Open WebUI stores while its metadata database holds IDs, hashes, status, bindings and suppression records.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/knowledge_memory.py",
+          "version": "repo-file-v1:sha256:175d37a5aa0cb84d1b36c5388d84328bdfd07fb4c689a98db06e20dffa34b04d"
+        }
+      ]
+    },
+    {
+      "id": "claim_c5604e5568cc418aa1fc961ecec7f5bc",
+      "statement": "The sync worker defers native indexing below eight GiB available host RAM or while an Ollama model is loaded, independently runs metadata catch-up and never starts inference.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/sync_service.py",
+          "version": "repo-file-v1:sha256:f181975a3742685f3934fe5e203ac81be3b0458afdd0d7662118372ecdb4834b"
+        }
+      ]
+    },
+    {
+      "id": "claim_436f7627d72141ed959b3a69939b98d7",
+      "statement": "The privacy filter blocks unapproved model switching for private Controls chats and leaves Project Assistant inference disabled without explicit approval and provider validation.",
+      "evidence": [
+        {
+          "resource": "repo://knowledge-system/openwebui_filter.py",
+          "version": "repo-file-v1:sha256:e3cf5280c88ec3fe66567b2f851347363f4a46d8eb1ecc6748384f26f4275aa9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-10-19T15:53:52.520Z"
+  }
+}

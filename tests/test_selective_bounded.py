@@ -275,6 +275,9 @@ def test_sdk_repair_budget_counts_only_error_observations():
     with pytest.raises(ValueError,match='self-repair cycle budget'):
         enforce_repair_budget(history+[failure]*3,2)
     enforce_repair_budget(history+[failure]*5,None)
+    enforce_repair_budget(history+[failure]*8,8)
+    with pytest.raises(ValueError,match='self-repair cycle budget'):
+        enforce_repair_budget(history+[failure]*9,8)
 
 
 def test_implementation_cancel_collects_before_volatile_stop(tmp_path,monkeypatch):

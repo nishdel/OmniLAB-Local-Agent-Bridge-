@@ -157,7 +157,7 @@ def Dashboard(root, config, store):
     return LegacyDashboard(root, config, store)
 
 
-def run_widget(config):
+def run_widget(config, show=False):
     import pystray
     from PIL import Image, ImageDraw
     collector = Collector(config)
@@ -179,6 +179,8 @@ def run_widget(config):
     icon = pystray.Icon("LocalAgentBridge", icon_image, "LocalAgentBridge Â· Usage", menu=pystray.Menu(*items))
     try:
         icon.run_detached()
+        if show:
+            dashboard.commands.put('show')
         dashboard.refresh()
         root.mainloop()
     finally:

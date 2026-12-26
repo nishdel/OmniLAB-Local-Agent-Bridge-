@@ -10,6 +10,11 @@ from .task_store import TaskStore
 def add(actions):
     ingest = actions.add_parser('contract-usage-import', help='Import metadata from one explicit Codex rollout into existing accounting')
     ingest.add_argument('--rollout', type=Path, required=True)
+    receipt = actions.add_parser('contract-receipt-import', help='Import metadata from a saved codex exec JSON receipt')
+    receipt.add_argument('--receipt', type=Path, required=True)
+    receipt.add_argument('--model', required=True)
+    receipt.add_argument('--repository', required=True)
+    receipt.add_argument('--started', type=float, required=True)
     binding = actions.add_parser('contract-usage-bind', help='Trusted attribution of a whole cloud session/turn or local run/job')
     binding.add_argument('--kind', choices=['cloud','local'], required=True)
     binding.add_argument('--session', required=True)
@@ -101,6 +106,15 @@ def run(args, config, store):
             consumed += count
         return {'bytes_processed':consumed,'source':'rollout cumulative deltas','database':str(usage.path),
                 'coverage':'Metadata only through persisted checkpoint; pending/incomplete lines remain for next import'}
+    if args.action == 'contract-receipt-import':
+        from .codex_receipts import import_receipt
+        from .telemetry import Store
+        from .monitor import approved
+        roots = config.approved_projects or ([str(config.source_root)] if config.source_root else [])
+        if not approved(args.repository, roots):
+            raise ValueError('Receipt repository is outside approved projects')
+        return import_receipt(Store(store.directory/'usage'), args.receipt, model=args.model,
+                              repository=args.repository, started=args.started)
     if args.action == 'contract-usage-bind':
         from .usage_report import bind_usage
         return bind_usage(store, kind=args.kind, session_id=args.session, logical_id=args.logical_id,

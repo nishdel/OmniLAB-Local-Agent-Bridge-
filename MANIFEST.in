@@ -5,6 +5,7 @@ include *.md .gitignore
 recursive-include .github *.md *.yml
 recursive-include localagentbridge *.py *.toml
 recursive-include localagentbridge/executor_assets Dockerfile *.txt
+recursive-include localagentbridge/monitor_assets *.html *.css *.js
 recursive-include docs *.md *.json *.png
 recursive-include docs/qualification *.patch *.txt
 recursive-include examples *.toml *.json
@@ -18,3 +19,10 @@ prune benchmarks
 prune release-staging
 prune docs/model-evaluations
 global-exclude __pycache__ *.pyc *.sqlite* *.log *.jsonl
+
+# Reconciled shared knowledge and reviewed application adapters.
+include .openwikiignore REPO-NOTES.md REVIEW.md knowledge-system/.gitignore
+recursive-include knowledge-system *.py *.md *.json *.ps1 *.js *.mjs
+recursive-include openwiki *.md *.json .gitignore
+recursive-include deployment *.py *.yaml *.Dockerfile
+prune knowledge-system/.local

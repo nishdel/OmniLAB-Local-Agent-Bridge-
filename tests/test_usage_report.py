@@ -2,6 +2,22 @@ from localagentbridge.usage_report import aggregate, operating_savings, investme
 from localagentbridge.telemetry import Store
 from localagentbridge.companion_store import CompanionStore
 
+
+def test_cloud_ties_are_independent_of_insertion_order_and_unknown_names():
+    from localagentbridge.usage_report import select_streams
+    priority=('otel','codex_json','rollout','codex_cli','alpha','zeta')
+    def row(source,total):
+        return dict(session_id='s',model='m',source=source,total_tokens=total)
+    for index,preferred in enumerate(priority):
+        for other in priority[index+1:]:
+            for order in ((preferred,other),(other,preferred)):
+                selected=select_streams([row(name,100) for name in order])
+                assert [r['source'] for r in selected]==[preferred]
+    local=row('local',None)
+    selected=select_streams([row('otel',100),row('zeta',101),local])
+    assert local in selected and local['total_tokens'] is None
+    assert [r['source'] for r in selected if r is not local]==['zeta']
+
 def test_missing_subset_and_negative_savings():
     result=aggregate([{'input_tokens':10,'cached_input_tokens':6,'output_tokens':None}])
     assert result['tokens']['input_tokens']['total']==10

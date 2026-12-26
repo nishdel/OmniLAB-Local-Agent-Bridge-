@@ -1,0 +1,115 @@
+name: lab-local
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+services:
+  open-webui:
+    logging: *bounded-logs
+    image: ghcr.io/open-webui/open-webui@sha256:a537bbe1e6b428820f52ed4a029d7fff97062e24d5cf32c365fba36fd0542def
+    container_name: open-webui
+    ports: ["127.0.0.1:3000:8080"]
+    volumes: ["webui:/app/backend/data"]
+    env_file: ["${PRIVATE_DIR}/webui.env"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 256
+    restart: unless-stopped
+  decision:
+    logging: *bounded-logs
+    image: ${DECISION_IMAGE}
+    container_name: lab-decision
+    command: ["serve", "--host", "0.0.0.0", "--port", "8017", "--threads", "2", "--model-dir", "/models", "--warmup", "0", "--batch-tokens", "0", "--state-cache", "0", "--ctx", "2048"]
+    ports: ["127.0.0.1:8017:8017"]
+    volumes: ["${DECISION_MODEL_DIR}:/models:ro"]
+    env_file: ["${PRIVATE_DIR}/decision.env"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/health', timeout=4).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+    restart: unless-stopped
+  opencode:
+    logging: *bounded-logs
+    profiles: ["coding"]
+    image: ${OPENCODE_IMAGE}
+    container_name: lab-opencode
+    networks: [coding]
+    depends_on: [coding-relay]
+    command: ["web", "--hostname", "0.0.0.0", "--port", "4096"]
+    working_dir: /workspace
+    volumes:
+      - "${CODING_WORKSPACE}:/workspace"
+      - "${PRIVATE_DIR}/opencode.json:/etc/opencode.json:ro"
+      - "${PRIVATE_DIR}/opencode-mcp.json:/etc/lab-mcp.json:ro"
+      - "${RUNTIME_DIR}/localagentbridge/stack/mcp.py:/opt/lab/client.py:ro"
+      - "opencode:/home/worker/.local/share/opencode"
+    environment:
+      HOME: /home/worker
+      OPENCODE_CONFIG: /etc/opencode.json
+      OPENCODE_DISABLE_AUTOUPDATE: "true"
+      OPENCODE_DISABLE_MODELS_FETCH: "true"
+      OPENCODE_DISABLE_PROJECT_CONFIG: "true"
+      OPENCODE_DISABLE_EXTERNAL_SKILLS: "true"
+      OPENCODE_DISABLE_LSP_DOWNLOAD: "true"
+      OPENCODE_PURE: "true"
+      DO_NOT_TRACK: "1"
+    env_file: ["${PRIVATE_DIR}/opencode.env"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=128m,nosuid", "/home/worker/.cache:size=128m,nosuid,uid=10001,gid=10001", "/home/worker/.config:size=8m,nosuid,uid=10001,gid=10001", "/home/worker/.local/state:size=8m,nosuid,uid=10001,gid=10001"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,os,base64; r=urllib.request.Request('http://127.0.0.1:4096/global/health',headers={'Authorization':'Basic '+base64.b64encode(('opencode:'+os.environ['OPENCODE_SERVER_PASSWORD']).encode()).decode()}); urllib.request.urlopen(r,timeout=4).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+    restart: "no"
+  coding-relay:
+    profiles: ["coding"]
+    image: ghcr.io/open-webui/open-webui@sha256:a537bbe1e6b428820f52ed4a029d7fff97062e24d5cf32c365fba36fd0542def
+    container_name: lab-coding-relay
+    entrypoint: ["python", "/opt/lab/relay.py"]
+    ports: ["127.0.0.1:4096:4096"]
+    networks: [default, coding]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["${RUNTIME_DIR}/deployment/relay.py:/opt/lab/relay.py:ro"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.25
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4373/health',timeout=4).close()"]
+      interval: 30s
+      timeout: 5s
+    logging: *bounded-logs
+    restart: "no"
+networks:
+  coding:
+    internal: true
+volumes:
+  webui:
+    external: true
+    name: open-webui
+  opencode: {}

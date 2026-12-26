@@ -159,52 +159,161 @@ async def execute(store, job):
 
 
 def worker(directory):
+    import threading
+    from .queue_health import reconcile_locked
     store = CompanionStore(directory)
     with Lock(store.directory/'worker.lock'):
-        from .companion_recovery import recover_locked
-        recover_locked(store)
-        # An acquired kernel lock proves there is no previous cooperating worker.
-        # A crash after complete() but before finally/release() must retain an
-        # explicit uncertainty that the supervisor can reconcile, not strand an
-        # active reservation forever or replay completed inference.
-        reservation = store.snapshot().get('inference_reservation')
-        if reservation and reservation['state'] == 'active':
-            reserved = store.job(reservation['job_id'])
-            if reserved['state'] != 'running':
-                from .task_store import TaskStore
-                TaskStore(store).release(reserved, confirmed=False)
-        for old in store.snapshot()['jobs']:
-            if old['state']=='running' and old['request'].get('execution')=='contract':
-                from .task_store import TaskStore
-                if old['request']['routing']['effective_lane']=='local_implementation':
-                    asyncio.run(execute(store,old))
-                else:
-                    TaskStore(store).release(old, confirmed=False)
-                    TaskStore(store).update(old,execution_status='interrupted',review_status='escalated')
-                    store.complete(old['id'],old['attempt_id'],state='interrupted',error='Uncertain contract inference; not replayed')
+        stop=threading.Event()
+        owner=identity()
+        owner.pop('args',None)  # Heartbeats need process identity only, never command-line content.
+        def pulse():
+            while not stop.wait(5):
+                store.setting('worker_pulse',dict(process=owner,time=store.clock()))
+        store.setting('worker_pulse',dict(process=owner,time=store.clock()))
+        thread=threading.Thread(target=pulse,daemon=True)
+        thread.start()
+        try:
+            _drain(store,reconcile_locked)
+        finally:
+            stop.set()
+            thread.join(timeout=6)
+
+
+def _drain(store,reconcile_locked):
+    from .companion_recovery import recover_locked
+    recover_locked(store)
+    # An acquired kernel lock proves there is no previous cooperating worker.
+    # A crash after complete() but before finally/release() must retain an
+    # explicit uncertainty that the supervisor can reconcile, not strand an
+    # active reservation forever or replay completed inference.
+    reservation = store.snapshot().get('inference_reservation')
+    if reservation and reservation['job_id'].startswith('application-'):
+        return  # The independent application gateway exclusively owns this lease.
+    if reservation and reservation['state'] == 'active':
+        reserved = store.job(reservation['job_id'])
+        if reserved['state'] != 'running' and reserved['attempt_id']==reservation['attempt_id']:
+            from .task_store import TaskStore
+            TaskStore(store).release(reserved, confirmed=False)
+    for old in store.snapshot()['jobs']:
+        if old['state']=='running' and old['request'].get('execution')=='contract':
+            from .task_store import TaskStore
+            if old['request']['routing']['effective_lane']=='local_implementation':
+                asyncio.run(execute(store,old))
+            else:
+                TaskStore(store).release(old, confirmed=False)
+                TaskStore(store).update(old,execution_status='interrupted',review_status='escalated')
+                store.complete(old['id'],old['attempt_id'],state='interrupted',error='Uncertain contract inference; not replayed')
+            continue
+        if old['state']=='running':
+            store.complete(old['id'],old['attempt_id'],state='interrupted',error='Worker exited; generation cannot resume mid-token')
+    while True:
+        job = store.claim_job(identity())
+        if job is None:
+            if reconcile_locked(store):
+                store.setting('queue_recovery',dict(state='idle verified',time=store.clock()))
                 continue
-            if old['state']=='running':
-                store.complete(old['id'],old['attempt_id'],state='interrupted',error='Worker exited; generation cannot resume mid-token')
-        while True:
-            job = store.claim_job(identity())
-            if not job:
-                return
-            asyncio.run(execute(store,job))
+            return
+        asyncio.run(execute(store,job))
 
 
-def ensure_worker(store):
+def _spawn(store, mode):
+    runtime = Path(__file__).resolve().parents[1]
+    return detached([sys.executable,'-B','-m','localagentbridge.companion',mode,str(store.directory)],
+                    runtime, store.directory/'worker.stdout.log',store.directory/'worker.stderr.log')
+
+
+def _needed(store):
+    from .task_store import eligible
+    if store.setting('paused'):
+        return False
+    with store.db() as db:
+        if db.execute("SELECT 1 FROM jobs WHERE state='running'").fetchone():
+            return True
+        rows=db.execute("SELECT j.* FROM jobs j JOIN runs r ON r.id=j.run_id WHERE j.state='queued' AND r.cancel_requested=0").fetchall()
+        return any(eligible(db,row) for row in rows)
+
+
+def dispatch_queue(directory):
+    # The supervisor outlives the stdio client. Only the worker can acquire a
+    # job or reconcile a reservation. The dispatcher never changes job state.
+    store=CompanionStore(directory)
+    lock=Lock(store.directory/'dispatcher.lock')
     try:
-        with Lock(store.directory/'worker.lock'):
+        lock.__enter__()
+    except RuntimeError:
+        return
+    failed=0
+    checks=0
+    try:
+        while not store.setting('paused'):
+            try:
+                with Lock(store.directory/'worker.lock'):
+                    pass
+            except RuntimeError:
+                time.sleep(2)
+                continue
+            store.setting('dispatch_attempt',store.clock())
+            child=_spawn(store,'worker')
+            code=child.wait()
+            if code:
+                failed+=1
+                store.setting('queue_recovery',dict(state='worker exited',code=code,time=store.clock()))
+                if failed>=3:
+                    store.setting('queue_recovery',dict(state='restart limit',time=store.clock()))
+                    return
+                time.sleep(failed)
+                continue
+            state=store.snapshot()
+            row=state.get('inference_reservation')
+            if row and row['job_id'].startswith('application-'):
+                return
+            if row and row['state']=='cancellation_pending' and row['backend']=='ollama':
+                checks+=1
+                if checks>20:
+                    store.setting('queue_recovery',dict(state='idle unverified; operator review required',time=store.clock()))
+                    return
+                store.setting('queue_recovery',dict(state='waiting for provider idle',time=store.clock(),next_check=store.clock()+10))
+                time.sleep(10)
+                continue
+            if row:
+                store.setting('queue_recovery',dict(state='idle unverified; operator review required',time=store.clock()))
+                return
+            if not _needed(store):
+                break
+    finally:
+        lock.__exit__(None,None,None)
+    # Cover submissions between the last empty read and kernel lock release.
+    if _needed(store):
+        ensure_worker(store)
+
+
+def ensure_worker(store, *, controller=False):
+    from .queue_health import controlled
+    if (store.setting('queue_recovery') or {}).get('state') in ('restart limit','idle unverified; operator review required'):
+        return None
+    with store.db() as db:
+        reservation=db.execute('SELECT job_id,backend,state FROM inference_reservation WHERE singleton=1').fetchone()
+    if reservation and reservation['job_id'].startswith('application-'):
+        return None
+    if not controller and controlled(store):
+        return None  # The independent controller owns process creation.
+    if controller:
+        # Never loop on a dependency, unknown lease, or exhausted restart budget.
+        if not reservation and not _needed(store):
+            return None
+        if reservation and reservation['state']=='cancellation_pending' and reservation['backend']!='ollama':
+            return None
+    snapshot = store.snapshot()
+    if snapshot['paused'] or not (snapshot.get('inference_reservation') or
+            any(j['state'] in ('queued','running') for j in snapshot['jobs'])):
+        return None
+    try:
+        with Lock(store.directory/'dispatcher.lock'):
             pass
     except RuntimeError:
         return None
-    snapshot = store.snapshot()
-    if snapshot['paused'] or not any(j['state'] in ('queued','running') for j in snapshot['jobs']):
-        return None
-    # Child imports the runtime selected by this controller, never the task worktree.
-    runtime = Path(__file__).resolve().parents[1]
-    return detached([sys.executable,'-B','-m','localagentbridge.companion','worker',str(store.directory)],
-                    runtime, store.directory/'worker.stdout.log',store.directory/'worker.stderr.log')
+    store.setting('dispatch_attempt',store.clock())
+    return _spawn(store,'dispatcher')
 
 
 def serve(directory, codex_exe=None, once=False):
@@ -219,10 +328,19 @@ def serve(directory, codex_exe=None, once=False):
             pass  # A cooperating live worker still owns the journal.
         store.setting('controller_stop',False)
         store.setting('controller_process',identity())
+        # Starting a new standalone controller after repair is an explicit
+        # restart. Retain the prior diagnostic and never clear a lease.
+        recovery=store.setting('queue_recovery') or {}
+        if recovery.get('state')=='restart limit':
+            store.setting('queue_recovery',dict(state='controller restarted',time=store.clock(),prior=recovery))
+        child=None
         try:
             while not store.setting('controller_stop'):
                 store.setting('controller_heartbeat',store.clock())
-                ensure_worker(store)
+                if child is None or child.poll() is not None:
+                    if child is not None and child.returncode:
+                        store.setting('queue_recovery',dict(state='restart limit',time=store.clock()))
+                    child=ensure_worker(store,controller=True)
                 if codex_exe:
                     event = store.claim_event()
                     if event:
@@ -237,6 +355,8 @@ def serve(directory, codex_exe=None, once=False):
 if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1]=='worker':
         worker(sys.argv[2])
+    elif len(sys.argv)==3 and sys.argv[1]=='dispatcher':
+        dispatch_queue(sys.argv[2])
     elif len(sys.argv) in (3,4) and sys.argv[1]=='controller':
         serve(sys.argv[2],sys.argv[3] if len(sys.argv)==4 else None)
     else:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 import ipaddress
+import math
+from numbers import Real
 import os
 from pathlib import Path
 import tomllib
@@ -73,6 +75,11 @@ class Config:
     collapse_seconds: float = 10
     stale_seconds: float = 300
     otel_port: int = 4318
+    approved_projects: list[str] = field(default_factory=list)
+    monitor_data_dirs: list[str] = field(default_factory=list)
+    monitor_origins: list[str] = field(default_factory=list)
+    stack_state: Path | None = None
+    telemetry_max_bytes: int = 268435456
     codex_home: Path = field(default_factory=lambda: Path(os.getenv("CODEX_HOME", str(Path.home() / ".codex"))))
     source_root: Path | None = None
     # Absence of roles preserves v0.1's single-model configuration.
@@ -132,6 +139,25 @@ class Config:
             if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}", model) or "cloud" in model.lower():
                 raise ValueError("Use a local Ollama model name; cloud models and shell syntax are forbidden")
         self.data_dir = Path(self.data_dir).expanduser().resolve()
+        if not isinstance(self.approved_projects, list) or any(not isinstance(p, str) or not p for p in self.approved_projects):
+            raise ValueError('approved_projects must contain explicit project directories')
+        self.approved_projects = [str(Path(p).expanduser().resolve(strict=True)) for p in self.approved_projects]
+        if not isinstance(self.monitor_data_dirs, list) or len(self.monitor_data_dirs) > 8 or any(
+                not isinstance(p, str) or not p for p in self.monitor_data_dirs):
+            raise ValueError('monitor_data_dirs requires at most eight explicit read-only history directories')
+        self.monitor_data_dirs = [str(Path(p).expanduser().resolve(strict=True)) for p in self.monitor_data_dirs]
+        if not isinstance(self.monitor_origins, list) or len(self.monitor_origins) > 4:
+            raise ValueError('At most four explicit HTTPS monitor origins are allowed')
+        for origin in self.monitor_origins:
+            remote = urlsplit(origin)
+            if remote.scheme != 'https' or not remote.hostname or remote.username or remote.password or remote.path or remote.query or remote.fragment:
+                raise ValueError('Monitor origins must be exact HTTPS origins')
+        if self.stack_state is not None:
+            self.stack_state = Path(self.stack_state).expanduser().resolve(strict=True)
+            if not self.stack_state.is_file():
+                raise ValueError('stack_state must name an existing metadata database')
+        if type(self.telemetry_max_bytes) is not int or not 1048576 <= self.telemetry_max_bytes <= 10737418240:
+            raise ValueError('telemetry_max_bytes must be between 1 MiB and 10 GiB')
         self.codex_home = Path(self.codex_home).expanduser().resolve()
         if self.source_root is not None:
             self.source_root = Path(self.source_root).expanduser().resolve(strict=True)
@@ -154,11 +180,17 @@ class Config:
         self.endpoint = self.endpoint.rstrip("/")
         if not self.model or len(self.model) > 160 or any(ord(c) < 32 for c in self.model):
             raise ValueError("Invalid model name")
+        if type(self.otel_port) is not int or not 0 <= self.otel_port <= 65535:
+            raise ValueError("otel_port must be an integer between 0 and 65535")
+        for name, low, high in (("timeout_seconds", 1, 600), ("poll_seconds", 0.5, 60)):
+            value = getattr(self, name)
+            if (isinstance(value, bool) or not isinstance(value, Real)
+                    or not low <= value <= high or not math.isfinite(value)):
+                raise ValueError(f"{name} must be a finite real number between {low} and {high}")
         for name, low, high in (("max_input_chars", 100, 24000), ("max_output_tokens", 64, 1200),
                                 ("max_output_bytes", 512, 6000), ("num_ctx", 2048, 16384),
-                                ("timeout_seconds", 1, 600), ("poll_seconds", 0.5, 60),
                                 ("discover_seconds", 1, 300), ("collapse_seconds", 0, 3600),
-                                ("stale_seconds", 10, 7200), ("otel_port", 0, 65535)):
+                                ("stale_seconds", 10, 7200)):
             if not low <= getattr(self, name) <= high:
                 raise ValueError(f"{name} must be between {low} and {high}")
         if self.agentic.enabled:
@@ -181,7 +213,10 @@ def load_config(path=None):
         with path.open("rb") as f:
             values = tomllib.load(f)
         values.update(values.pop("monitor", {}))
-        for key in ("data_dir", "codex_home", "source_root"):
+        for key in ('approved_projects', 'monitor_data_dirs'):
+            if key in values:
+                values[key] = [str(path.parent / p) if not Path(p).is_absolute() else p for p in values[key]]
+        for key in ("data_dir", "codex_home", "source_root", "stack_state"):
             if key in values and not Path(values[key]).is_absolute():
                 values[key] = path.parent / values[key]
         if values.get('agentic', {}).get('catalog_root'):

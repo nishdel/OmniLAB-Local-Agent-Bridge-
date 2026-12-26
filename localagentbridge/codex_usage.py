@@ -13,8 +13,16 @@ def timestamp(value):
     return parsed.timestamp()
 
 
+def _counter(value):
+    if value is None:
+        return None
+    if type(value) is not int or value < 0:
+        raise ValueError("token counters must be nonnegative integers or null")
+    return value
+
+
 def counts(value):
-    return {k: max(0, int(value[k])) if value.get(k) is not None else None for k in TOKEN_FIELDS}
+    return {k: _counter(value.get(k)) for k in TOKEN_FIELDS}
 
 
 class RolloutReader:
@@ -65,6 +73,8 @@ class RolloutReader:
             return 0
         key = "rollout:" + hashlib.sha256(path.name.encode()).hexdigest()
         state = self.store.checkpoint(key)
+        if getattr(self.config, 'approved_projects', []) and state.get('offset') and 'repository' not in state:
+            state = {}  # Re-read metadata after upgrading; usage event IDs remain idempotent.
         offset = state.get("offset", 0)
         if stat.st_size == offset:
             self.unchanged[path.name] = signature
@@ -105,7 +115,14 @@ class RolloutReader:
         when = timestamp(event["timestamp"])
         if kind == "session_meta":
             state["session"] = str(payload.get("id") or payload.get("session_id") or event_id)[:160]
-        elif kind == "turn_context":
+            state['repository'] = str(payload.get('cwd') or '')[:2000]
+            return
+        projects = getattr(self.config, 'approved_projects', [])
+        if projects:
+            from .monitor import approved
+            if not approved(state.get('repository'), projects):
+                return
+        if kind == "turn_context":
             state["model"] = str(payload.get("model") or "unknown")[:160]
             self.touch(state, when)
         elif kind == "event_msg":
@@ -142,7 +159,7 @@ class RolloutReader:
                 if delta["total_tokens"]:
                     self.store.usage(id=event_id, source="rollout", session_id=state.get("session", event_id),
                                      model=state.get("model", "unknown"), started=when,
-                                     logical_id=state.get("activity"), **delta)
+                                     logical_id=state.get("activity"), repository=state.get('repository'), **delta)
                     state["generated"] = state.get("generated", 0) + (delta["output_tokens"] or 0)
                 self.touch(state, when)
             else:
@@ -154,4 +171,4 @@ class RolloutReader:
             session = state.get("session", "unknown")
             self.store.activity("rollout:" + session + ":" + state["activity"], "rollout", session,
                                 state.get("model", "unknown"), state["started"], when, status,
-                                output_tokens=state.get("generated"))
+                                output_tokens=state.get("generated"), repository=state.get('repository'))

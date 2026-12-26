@@ -1,5 +1,8 @@
 # Architecture
 
+The [local-first inventory](LOCAL-FIRST-STATUS.md) adds the browser monitor to the
+existing collector and identifies current runtime qualification gaps.
+
 For the complete current path, see the [end-to-end workflow and source map](WORKFLOW.md).
 The first diagrams below describe the retained MCP/adaptive interfaces; the README
 and workflow guide own the current system, sequence, lifecycle, trust and accounting views.

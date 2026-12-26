@@ -26,10 +26,11 @@ def configure_logging(config):
 
 
 class Store:
-    def __init__(self, directory):
+    def __init__(self, directory, max_bytes=None):
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         self.path = directory / "usage.sqlite3"
+        self.max_bytes = max_bytes or 268435456
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
@@ -74,11 +75,11 @@ class Store:
                                "outcome": "TEXT", "outcome_at": "REAL", "group_id": "TEXT",
                                "generation_seconds": "REAL", "load_seconds": "REAL",
                                "logical_id": "TEXT", "escalated_from": "TEXT", "escalation_reason": "TEXT",
-                               "route_cap": "TEXT", "selection_reason": "TEXT"}.items():
+                               "route_cap": "TEXT", "selection_reason": "TEXT", "repository": "TEXT"}.items():
                 if name not in columns:
                     db.execute(f"ALTER TABLE usage ADD COLUMN {name} {kind}")
             columns = {row[1] for row in db.execute('PRAGMA table_info(activity)')}
-            for name in ('role', 'escalated_from', 'escalation_reason', 'tool', 'route_cap', 'selection_reason'):
+            for name in ('role', 'escalated_from', 'escalation_reason', 'tool', 'route_cap', 'selection_reason', 'repository'):
                 if name not in columns:
                     db.execute(f'ALTER TABLE activity ADD COLUMN {name} TEXT')
             columns = {row[1] for row in db.execute('PRAGMA table_info(route_events)')}
@@ -95,6 +96,8 @@ class Store:
     def connect(self):
         db = sqlite3.connect(self.path, timeout=5)
         db.row_factory = sqlite3.Row
+        page_size = db.execute('PRAGMA page_size').fetchone()[0]
+        db.execute('PRAGMA max_page_count=' + str(max(1, self.max_bytes // page_size)))
         db.execute('PRAGMA synchronous=FULL')
         try:
             with db:
@@ -105,11 +108,26 @@ class Store:
     def usage(self, *, id, source, session_id, model, started, status="ok", **metadata):
         allowed = {"tool", "duration", *TOKEN_FIELDS, "tokens_per_second", "input_chars", "output_bytes",
                    "role", "source_bytes", "context_compression", "group_id", "generation_seconds", "load_seconds",
-                   "logical_id", "escalated_from", "escalation_reason", "route_cap", "selection_reason"}
+                   "logical_id", "escalated_from", "escalation_reason", "route_cap", "selection_reason", "repository"}
         row = dict(id=id, source=source, session_id=session_id, model=model[:160], started=started, status=status)
         row.update({k: v for k, v in metadata.items() if k in allowed})
+        self.ensure_capacity()
         with self.connect() as db:
             db.execute(f"INSERT OR IGNORE INTO usage ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
+            if row.get('repository'):
+                db.execute('UPDATE usage SET repository=? WHERE id=? AND repository IS NULL', (row['repository'], id))
+
+    def ensure_capacity(self, reserve_bytes=65536):
+        """Fail visibly before new work, never prune private history automatically."""
+        used = sum(p.stat().st_size for p in (self.path, Path(str(self.path)+'-wal')) if p.exists())
+        if used + reserve_bytes >= self.max_bytes:
+            # Flush WAL before deciding whether storage is actually exhausted.
+            with self.connect() as db:
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            used = sum(p.stat().st_size for p in (self.path, Path(str(self.path)+'-wal')) if p.exists())
+            if used + reserve_bytes >= self.max_bytes:
+                raise RuntimeError('Telemetry capacity exhausted; archive reviewed history or explicitly raise its budget')
+        return used
 
     def report(self, reports):
         """Explicit Codex feedback only; update atomically without retaining notes."""
@@ -138,7 +156,7 @@ class Store:
         LOG.info("delegation=%s request=%s complexity=%s failed_attempts=%s", delegation, request_id, hints.get("complexity"), hints.get("failed_local_attempts"))
 
     def activity(self, id, source, session_id, model, started, updated=None, status="active", output_tokens=None, chunks=0,
-                 role=None, escalated_from=None, escalation_reason=None, tool=None, route_cap=None, selection_reason=None):
+                 role=None, escalated_from=None, escalation_reason=None, tool=None, route_cap=None, selection_reason=None, repository=None):
         with self.connect() as db:
             db.execute("""INSERT INTO activity (id,source,session_id,model,started,updated,status,output_tokens,chunks,role,escalated_from,escalation_reason)
               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
@@ -148,6 +166,8 @@ class Store:
                        (id, source, session_id, model[:160], started, updated or started, status, output_tokens, chunks,role,escalated_from,escalation_reason))
             db.execute('UPDATE activity SET tool=?,route_cap=?,selection_reason=? WHERE id=?',
                        (tool, route_cap, selection_reason, id))
+            if repository is not None:
+                db.execute('UPDATE activity SET repository=? WHERE id=?', (repository, id))
 
     def compute_cap(self, default='Medium', value=None):
         from .models import TIERS

@@ -33,11 +33,11 @@ class TaskLimits(Strict):
     output_bytes: Annotated[int, Field(ge=1024, le=2000000)] = 65536
     context_tokens: Annotated[int, Field(ge=2048, le=131072)] = 16384
     context_safety_tokens: Annotated[int, Field(ge=0, le=8192)] = 0
-    self_repair_cycles: Annotated[int, Field(ge=0, le=2)] | None = None
+    self_repair_cycles: Annotated[int, Field(ge=0, le=8)] | None = None
     implementation_attempts: Annotated[int, Field(ge=1, le=2)] = 2
     transport_retries: Annotated[int, Field(ge=0, le=2)] = 1
     inference_deadline_seconds: Annotated[int, Field(ge=1, le=3600)] | None = None
-    attempt_seconds: Annotated[int, Field(ge=1, le=1800)] | None = None
+    attempt_seconds: Annotated[int, Field(ge=1, le=3600)] | None = None
     test_seconds: Annotated[int, Field(ge=1, le=900)] = 120
     memory_mb: Annotated[int, Field(ge=256, le=16384)] = 2048
     cpus: Annotated[int, Field(ge=1, le=8)] = 2

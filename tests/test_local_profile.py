@@ -42,6 +42,26 @@ def test_profile_narrowing_identity_and_scope(tmp_path):
     wrong=resolve_contract(cfg,request(tmp_path)|{'exact_identity':'wrong'})
     with pytest.raises(ValueError,match='identity'):provider_settings(cfg.selective,wrong)
 
+
+@pytest.mark.parametrize('key,value', [('steps',32),('self_repair_cycles',8),('attempt_seconds',3600)])
+def test_experimental_budget_cannot_expand_existing_profile(tmp_path,key,value):
+    cfg=Config(selective=settings(tmp_path))
+    with pytest.raises(ValueError,match='exceeds qualified profile'):
+        resolve_contract(cfg,request(tmp_path)|{'limits':{key:value}})
+
+
+@pytest.mark.parametrize('key,valid,invalid', [('steps',32,33),('self_repair_cycles',8,9),('attempt_seconds',3600,3601)])
+def test_explicit_experimental_profile_retains_finite_ceilings(tmp_path,key,valid,invalid):
+    policy=settings(tmp_path)
+    policy['model_profiles'][0]['limits'].update(steps=32,self_repair_cycles=8,attempt_seconds=3600,
+                                               implementation_attempts=1)
+    cfg=Config(selective=policy)
+    assert getattr(resolve_contract(cfg,request(tmp_path)|{'limits':{key:valid}}).limits,key)==valid
+    with pytest.raises(ValueError):
+        resolve_contract(cfg,request(tmp_path)|{'limits':{key:invalid}})
+    with pytest.raises(ValueError,match='implementation_attempts'):
+        resolve_contract(cfg,request(tmp_path)|{'limits':{'implementation_attempts':2}})
+
 def test_effective_runner_flags_fail_closed():
     binding={'runner_model':'weights','runner_flags':{'-c':65536,'-ngl':28,'--spec-draft-n-max':4}}
     proc=SimpleNamespace(pid=123,cmdline=lambda:['llama-server.exe','--model','weights','-c','65536','-ngl','28','--spec-draft-n-max','4'],

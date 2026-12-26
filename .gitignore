@@ -15,6 +15,7 @@ data/
 config.local.toml
 .native-test-run/
 .final-test-run/
+.stack-*/
 .v02-test-run*/
 .v03-test-run*/
 .v04-test-run*/

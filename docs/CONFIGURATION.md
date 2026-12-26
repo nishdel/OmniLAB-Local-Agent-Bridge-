@@ -24,6 +24,11 @@ Existing LAB_MODEL/LAB_ENDPOINT/LAB_DATA_DIR and role overrides remain supported
 | `collapse_seconds` | `10` |
 | `stale_seconds` | `300` |
 | `otel_port` | `4318` |
+| `approved_projects` | `factory: list` |
+| `monitor_data_dirs` | `factory: list` |
+| `monitor_origins` | `factory: list` |
+| `stack_state` | `None` |
+| `telemetry_max_bytes` | `268435456` |
 | `codex_home` | `factory: <lambda>` |
 | `source_root` | `None` |
 | `roles` | `factory: dict` |
@@ -41,6 +46,7 @@ Existing LAB_MODEL/LAB_ENDPOINT/LAB_DATA_DIR and role overrides remain supported
 | Action | Flags/arguments |
 |---|---|
 | `contract-usage-import` | `--rollout` |
+| `contract-receipt-import` | `--receipt`, `--model`, `--repository`, `--started` |
 | `contract-usage-bind` | `--kind`, `--session`, `--logical-id`, `--run`, `--task`, `--category`, `--evidence` |
 | `contract-usage-report` | `--since`, `--cutoff`, `--session` |
 | `contract-route` | `--request` |

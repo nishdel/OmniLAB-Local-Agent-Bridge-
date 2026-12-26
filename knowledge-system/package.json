@@ -1,0 +1,11 @@
+{
+  "name": "local-knowledge-viewer-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pinned offline viewer dependencies; OpenWiki has an isolated tool environment",
+  "dependencies": {
+    "marked": "17.0.5",
+    "mermaid": "11.12.2"
+  }
+}

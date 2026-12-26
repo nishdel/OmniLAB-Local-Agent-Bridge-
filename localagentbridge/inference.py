@@ -312,6 +312,8 @@ class ChatProvider:
             payload['tools'] = list(tools)
             payload['tool_choice'] = 'auto'
         native = self.backend == 'ollama' and self.settings.get('native_context', False)
+        from . import tool_guard
+        guarded = native and bool(tools) and bool(self.settings.get('runtime_binding'))
         if native:
             # Ollama's OpenAI endpoint lacks per-request num_ctx. The native
             # endpoint allows a scoped budget on the existing service. SDK still
@@ -381,9 +383,34 @@ class ChatProvider:
                 error = ProviderError('Exact context accounting failed closed: ' + str(failure))
                 error.context_accounting = accounting
                 raise error from failure
+        counted_runner = None
+        if native and not self.settings.get('exact_accounting'):
+            from . import ollama_accounting
+            if ollama_accounting.supported(self.settings):
+                try:
+                    payload, facts, counted_runner = await ollama_accounting.prepare(self, payload, limits, accounting)
+                    if settings_identity != hashlib.sha256(json.dumps(self.settings, sort_keys=True).encode()).hexdigest():
+                        raise ValueError('Provider settings changed during counting')
+                    await self.inspect(model)
+                    wire = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+                    if len(wire) > ollama_accounting.MAX_WIRE:
+                        raise ValueError('Request exceeds mailbox limit')
+                    accounting = context_accounting(payload, limits) | facts
+                    self.last_effective_request = payload
+                    self.last_accounting = accounting
+                except Exception as failure:
+                    self.last_accounting = accounting | dict(admitted=False, classification='exact_counting_unavailable',
+                                                             failure_type=type(failure).__name__)
+                    error = ProviderError('Ollama token counting unavailable. Check pinned local runner and template')
+                    error.context_accounting = self.last_accounting
+                    raise error from failure
         if not accounting['admitted']:
             error = ProviderError('Exact whole-prompt context admission failed' if accounting['exact_tokenizer']
                                   else 'Conservative whole-prompt context admission failed')
+            if counted_runner:
+                error = ProviderError(f"Exact whole-prompt context admission failed: {accounting['counted_input_tokens']} "
+                                      f"input + {limits.output_tokens} output + {limits.context_safety_tokens} safety "
+                                      f"exceeds {limits.context_tokens}. Narrow tool reads or split the task.")
             error.context_accounting = accounting
             error.termination_confirmed = True  # No generation dispatched for this request.
             raise error
@@ -398,6 +425,8 @@ class ChatProvider:
                             detail.extend(chunk[:4096-len(detail)])
                             if len(detail) >= 4096:
                                 break
+                        if guarded and tool_guard.malformed_500(response.status_code, detail):
+                            raise tool_guard.GenerationError('http_500_incomplete_tool_json')
                         error = ProviderError('Provider HTTP ' + str(response.status_code) + ': ' +
                             ({400:'invalid request/context overflow',404:'missing model or API',409:'model busy',
                               413:'request too large',422:'unsupported request',503:'engine unavailable; inspect weights and owned service'}
@@ -411,7 +440,9 @@ class ChatProvider:
                         if len(raw) > limits.output_bytes:
                             raise ProviderError('Output byte budget exceeded')
                 try:
-                    result = json.loads(raw)
+                    result = tool_guard.strict_loads(raw) if guarded else json.loads(raw)
+                except tool_guard.GenerationError:
+                    raise
                 except ValueError:
                     raise ProviderError('Malformed completion JSON') from None
             else:
@@ -475,13 +506,23 @@ class ChatProvider:
         if native:
             if not isinstance(result, dict) or result.get('done') is not True or not isinstance(result.get('message'), dict):
                 raise ProviderError('Malformed or incomplete native Ollama completion')
+            if guarded and result.get('done_reason') == 'length':
+                raise tool_guard.GenerationError('output_limit')
             message = result['message']
-            calls = message.get('tool_calls') or []
+            calls = message.get('tool_calls', [])
+            if guarded and (not isinstance(calls,list) or len(calls)>16):
+                raise tool_guard.GenerationError('invalid_native_calls')
+            calls = calls or []
             if not isinstance(calls, list):
                 raise ProviderError('Malformed native tool calls')
             for index, call in enumerate(calls):
                 if not isinstance(call, dict) or not isinstance(call.get('function'), dict) or not isinstance(call['function'].get('arguments'), dict):
+                    if guarded:
+                        raise tool_guard.GenerationError('invalid_native_arguments')
                     raise ProviderError('Malformed native tool arguments')
+                if guarded and (not isinstance(call['function'].get('name'),str) or
+                        call['function']['name'] not in {t['function']['name'] for t in tools}):
+                    raise tool_guard.GenerationError('invalid_native_tool')
                 call['id'] = 'call_' + hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()[:20] + '_' + str(index)
                 call['type'] = 'function'
                 call['function']['arguments'] = json.dumps(call['function']['arguments'])
@@ -495,6 +536,9 @@ class ChatProvider:
             answer = validate_completion(result, tools=tools, max_bytes=limits.output_bytes)
             answer['context_accounting'] = accounting | {'actual_input_tokens': answer['usage']['input_tokens']}
             answer['provider_timing_ns'] = provider_timing
+            if (guarded and answer['usage']['output_tokens'] is not None
+                    and answer['usage']['output_tokens'] > accounting['reserved_output_tokens']):
+                raise ProviderError('Provider exceeded reserved output limit')
             if answer['usage']['output_tokens'] is not None and answer['usage']['output_tokens'] > limits.output_tokens:
                 raise ProviderError('Provider exceeded response output limit')
             if strata_before is not None:
@@ -531,6 +575,12 @@ class ChatProvider:
                         runner = runner_evidence(binding, limits)
                     except ValueError as failure:
                         raise ProviderError(str(failure)) from failure
+                    if counted_runner is not None:
+                        actual = answer['usage']['input_tokens']
+                        self.last_accounting = answer['context_accounting']
+                        if runner != counted_runner or actual != accounting['counted_input_tokens']:
+                            self.last_accounting.update(admitted=False, classification='runtime_or_token_count_mismatch')
+                            raise ProviderError('Ollama runner or measured prompt count differs. Response withheld')
                     answer['effective_runtime'] = {'backend':self.backend,
                         'backend_version':binding['backend_version'],'identity':binding['identity'],
                         'template_sha256':binding['template_sha256'],'runner':runner,'loaded_vram_bytes':loaded_vram,

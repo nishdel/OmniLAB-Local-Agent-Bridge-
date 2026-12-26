@@ -1,5 +1,8 @@
 # Reference benchmarks
 
+The [2026-10-29 repository comparison](2026-10-29-local-first.md) records current
+preparation, runtime blockers and the absence of a valid savings measurement.
+
 For the current offline six-category, four-configuration preparation, use the
 [readiness comparison](../SELECTIVE-PILOT.md#readiness-comparison). Its fixtures,
 mock runner, energy integration and complete-cost worksheet are new instrumentation;

@@ -1,5 +1,9 @@
 # Reading the dashboard
 
+For the real local browser UI, URL, startup and recovery, see
+[Browser monitor](BROWSER-MONITOR.md). The remaining sections describe the retained
+native widget with synthetic demonstration screenshots.
+
 The native widget starts in the system tray by default. Open it from the tray menu.
 It uses Tk and pystray, without a browser engine. These screenshots contain
 **synthetic demonstration data**; the names, grades and usage totals are not benchmarks.

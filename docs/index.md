@@ -5,8 +5,9 @@
 [Release and upgrade guides](releases/README.md)
 
 OmniLAB helps Codex delegate bounded work to local models while keeping planning,
-review and final acceptance with Codex. Start with advisory work; add the restricted
-OpenHands implementation lane only after its separate qualification gates pass.
+review and final acceptance with Codex. Advisory is optional. Use the restricted
+OpenHands implementation lane for a qualified, independently verifiable task;
+direct Codex execution remains available when it is the better fit.
 
 **Development documentation — 0.5.0.dev0.** This website describes the development
 branch. It does not turn that candidate into a qualified release or upgrade an
@@ -14,6 +15,9 @@ installed controller. The released v0.4.1, development source, installed package
 active configuration and dated live evidence are distinct states.
 
 ## Start here
+
+Current candidate: [local-first inventory and verification](LOCAL-FIRST-STATUS.md)
+and [local browser monitor](BROWSER-MONITOR.md).
 
 | Your question | Canonical guide |
 |---|---|
@@ -31,6 +35,7 @@ active configuration and dated live evidence are distinct states.
 
 | Area | Read next |
 |---|---|
+| Local applications, shared knowledge and memory | [Local stack](LOCAL-STACK.md), [knowledge system](KNOWLEDGE-SYSTEM.md) |
 | Python decisions, contracts and verification | [Workflow source map](WORKFLOW.md#source-map), [selective execution](SELECTIVE-EXECUTION.md) |
 | Settings and installation | [Configuration reference](CONFIGURATION.md), [selective setup](SELECTIVE-SETUP.md) |
 | Retained advisory and durable workflows | [Architecture](ARCHITECTURE.md), [workflows](WORKFLOWS.md), [companion workflows](COMPANION-WORKFLOWS.md) |

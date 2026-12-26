@@ -31,7 +31,14 @@ Offline fit neither spends nor renews startup authorization.
 
 ## Qwen27 project workflow
 
-Activation status: enabled and live-tested for this project after independent technical acceptance. Documentation and small-fix categories use supervised local-first routing; test generation remains a scoped supervisor decision. Both broad pilots remain disabled.
+The profile below records the accepted **2026-10-10 / Ollama 0.40.2** deployment.
+On 2026-10-29 the installed runtime was 0.40.11, so the original binding correctly
+blocked execution. An explicitly authorized isolated compatibility probe has now
+passed, and exact-contract repository trials are running. The original profile
+is preserved; do not treat its historical activation as permission to bypass a
+version mismatch. See [current status](LOCAL-FIRST-STATUS.md).
+
+Historical activation: enabled and live-tested for this project after independent technical acceptance. Documentation and small-fix categories used supervised local-first routing; test generation remained a scoped supervisor decision. Both broad pilots remained disabled.
 
 The personal profile is private `config.toml` in the existing
 `worktrees/selective-local-execution` checkout. It points to a separately frozen

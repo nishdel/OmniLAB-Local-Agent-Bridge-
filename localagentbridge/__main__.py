@@ -13,8 +13,14 @@ def main():
     collector = commands.add_parser("collector", help="Run metadata collection without the widget")
     collector.add_argument("--backfill", action="store_true", help="Import retained historical rollouts")
     collector.add_argument("--once", action="store_true", help="One bounded rollout scan, then exit")
-    commands.add_parser("widget", help="Run the Windows tray widget with its collector")
-    commands.add_parser("dashboard", help="Alias for the Windows tray widget")
+    widget = commands.add_parser("widget", help="Run the Windows tray widget with its collector")
+    widget.add_argument('--show', action='store_true', help='Show the native window immediately')
+    dashboard = commands.add_parser("dashboard", help="Native usage widget or local browser monitor")
+    dashboard.add_argument('--web', action='store_true', help='Serve the local read-only browser dashboard')
+    dashboard.add_argument('--open', action='store_true', help='Open the dashboard in the default browser')
+    dashboard.add_argument('--show', action='store_true', help='Show the native window immediately')
+    monitor = commands.add_parser('monitor', help='Inspect or stop the owned monitor, without stopping agents')
+    monitor.add_argument('action', choices=['status','stop'])
     commands.add_parser("doctor", help="Check runtime, local models, storage and registration")
     commands.add_parser("codex-config", help="Print this installation's MCP TOML; does not edit Codex")
     commands.add_parser("stats", help="Print aggregate usage JSON")
@@ -31,7 +37,29 @@ def main():
     args = parser.parse_args()
     config = load_config(args.config)
     configure_logging(config)
-    if args.command == 'companion':
+    if args.command == 'monitor':
+        from .collector import monitor_status, stop_monitor
+        print(json.dumps((stop_monitor if args.action == 'stop' else monitor_status)(config), indent=2))
+    elif args.command == 'dashboard' and args.web:
+        import webbrowser
+        from .collector import Collector, monitor_status
+        if not config.approved_projects and config.source_root:
+            config.approved_projects = [str(config.source_root)]
+        instance = Collector(config)
+        owned = instance.start(strict=True)
+        state = monitor_status(config)
+        print(json.dumps({'url':state.get('url'), 'started':owned}, indent=2), flush=True)
+        if args.open and state.get('url'):
+            webbrowser.open(state['url'])
+        if owned:
+            try:
+                while not instance.stop_event.wait(1):
+                    pass
+            except KeyboardInterrupt:
+                pass
+            finally:
+                instance.close()
+    elif args.command == 'companion':
         from .companion_cli import run
         run(args, config)
     elif args.command == 'workflow':
@@ -58,7 +86,7 @@ def main():
         create_server(config).run(transport="stdio")
     elif args.command in ("widget", "dashboard"):
         from .widget import run_widget
-        run_widget(config)
+        run_widget(config, show=args.show)
     elif args.command in ('doctor', 'codex-config'):
         import asyncio
         from .setup import doctor, codex_config, config_path
@@ -97,12 +125,17 @@ def main():
         from .collector import Collector
         instance = Collector(config, args.backfill)
         if args.once:
-            instance.reader.poll()
+            from .process_control import Lock
+            with Lock(config.data_dir / 'collector.lock'):
+                instance.store.ensure_capacity()
+                instance.reader.poll()
         else:
-            instance.start()
+            if not instance.start():
+                print('A collector already owns this store.')
+                return
             try:
-                while True:
-                    time.sleep(1)
+                while not instance.stop_event.wait(1):
+                    pass
             except KeyboardInterrupt:
                 pass
             finally:

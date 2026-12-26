@@ -40,6 +40,8 @@ class TaskStore:
 
     def submit_many(self, run_id, requests):
         """All nodes and dependencies commit together, including duplicate detection."""
+        from .telemetry import Store
+        Store(self.store.directory/'usage').ensure_capacity(reserve_bytes=len(requests)*262144)
         with self.store.db() as db:
             db.execute('BEGIN IMMEDIATE')
             run = db.execute('SELECT * FROM runs WHERE id=?', (run_id,)).fetchone()
@@ -138,13 +140,13 @@ class TaskStore:
                            (job['id'], job['attempt_id']))
             self.audit(db, job['id'], 'resource', {'termination_confirmed': confirmed})
 
-    def reconcile_resource(self, job_id, evidence):
+    def reconcile_resource(self, job_id, evidence, *, attempt_id=None):
         if not evidence.strip():
             raise ValueError('Confirm provider idle/termination with independent evidence')
         with self.store.db() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT * FROM inference_reservation WHERE job_id=?', (job_id,)).fetchone()
-            if not row or row['state'] != 'cancellation_pending':
+            if not row or row['state'] != 'cancellation_pending' or (attempt_id is not None and row['attempt_id']!=attempt_id):
                 raise ValueError('Resource has no uncertain cancellation')
             job = db.execute('SELECT state FROM jobs WHERE id=?', (job_id,)).fetchone()
             if job['state'] == 'running':

@@ -1,11 +1,24 @@
 from datetime import datetime, timezone
 import json
 import time
+import pytest
 from localagentbridge.codex_usage import RolloutReader
 from localagentbridge.config import Config
 from localagentbridge.otel import ingest_logs
 from localagentbridge.telemetry import Store
 from localagentbridge.widget import Visibility, elapsed
+
+
+def test_reported_token_counters_reject_coercion_and_preserve_unknown():
+    from localagentbridge.codex_usage import counts
+    from localagentbridge.telemetry import TOKEN_FIELDS
+    for field in TOKEN_FIELDS:
+        for invalid in (True, False, -1, 1.5, '12', float('nan'), float('inf')):
+            with pytest.raises(ValueError):
+                counts({field: invalid})
+        for valid in (0, 7, None):
+            assert counts({field: valid})[field] == valid
+        assert counts({})[field] is None
 
 
 def event(kind, payload, when=1000):

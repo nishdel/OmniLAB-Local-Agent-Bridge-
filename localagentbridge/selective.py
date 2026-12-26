@@ -329,7 +329,8 @@ async def verify(store, job, sandbox, contract, files, suffix):
             if actual.get('id') != expected.id or actual.get('argv') != expected.argv:
                 raise ValueError('Verification identity mismatch')
             # A successful test runner that skipped checks is not equivalent to test execution.
-            actual['skip_detected'] = bool(re.search(r'\b(?:[1-9][0-9]* skipped|SKIPPED|no tests ran)\b', actual.get('output', ''), re.I))
+            from .tap import incomplete
+            actual['skip_detected'] = incomplete(expected.argv, actual.get('output', ''))
         if getattr(sandbox, 'readonly', False):
             atomic_json(checkpoint, {'binding': binding, 'checks': checks})
             sandbox.stop(name, owner)
@@ -352,6 +353,31 @@ def enforce_repair_budget(messages, limit):
         for m in messages)
     if limit is not None and failures > limit:
         raise ValueError('SDK model self-repair cycle budget exhausted')
+    return failures
+
+
+def completed_failure(directory, message):
+    """Local limit reached between calls. Never infer quiescence from a timer."""
+    error = ValueError(message)
+    try:
+        intents = list(directory.glob('intent-*.json'))
+        if not intents or len(intents) != len(list(directory.glob('inference-*.json'))):
+            return error
+        for path in intents:
+            key = path.stem.removeprefix('intent-')
+            intent = json.loads(path.read_bytes())
+            receipt = json.loads((directory / ('inference-' + key + '.json')).read_bytes())
+            response = receipt['response']
+            if (not re.fullmatch('[a-f0-9]{64}', intent['request_hash'])
+                    or receipt['request_hash'] != intent['request_hash']
+                    or response['id'] != key or response['status'] != 200
+                    or not isinstance(response['body']['choices'][0]['message'],dict)):
+                return error
+    except (OSError, KeyError, IndexError, TypeError, ValueError):
+        return error
+    # execute() independently requires confirmed owned sandbox shutdown.
+    error.termination_confirmed = True
+    return error
 
 
 async def implementation(store, job, provider, contract, sandbox):
@@ -390,7 +416,8 @@ async def implementation(store, job, provider, contract, sandbox):
             began = json.loads(intent.read_text())['started']
         if began is not None:
             local_usage(store, job, request_id, receipt, began, receipt['seconds'])
-    count = len(usage)
+    retries = len(list(directory.glob('generation-*.json')))
+    count = len(usage) + retries
     while True:
         completed = sandbox_completion(sandbox, name, owner)
         if completed is not None:
@@ -423,18 +450,35 @@ async def implementation(store, job, provider, contract, sandbox):
                 not isinstance(body.get('messages'), list) or not isinstance(tools, list) or
                 any(t.get('function', {}).get('name') not in ('terminal', 'file_editor', 'finish', 'think') for t in tools)):
             raise ValueError('Unsupported SDK inference/tool protocol')
-        enforce_repair_budget(body['messages'], contract.limits.self_repair_cycles)
+        errors = enforce_repair_budget(body['messages'], None)
+        ceiling = contract.limits.self_repair_cycles
+        if ceiling is not None and errors + retries > ceiling:
+            raise completed_failure(directory, 'SDK model self-repair cycle budget exhausted')
         current = await provider.inspect(contract.model)
         if contract.require_exact and (not current.get('identity_verified') or current.get('identity') != contract.exact_identity):
             raise ValueError('Serving model identity changed during the agent loop')
         count += 1
         if count > contract.limits.steps:
-            raise ValueError('SDK inference step budget exhausted')
+            raise completed_failure(directory, 'SDK inference step budget exhausted')
         atomic_json(intent_path, {'request_hash': digest(message), 'started': time.time(), 'request': body})
         started = time.time()
         try:
             provider.validate_mailbox(body, contract.limits)
-            answer = await provider.chat(contract.model, body['messages'], contract.limits, tools=tools)
+            if (contract.backend=='ollama' and getattr(provider,'settings',{}).get('runtime_binding') and tools):
+                from .tool_guard import generate
+                def log_generation(event):
+                    nonlocal retries, count
+                    key = request_id+'-'+str(event['number'])
+                    atomic_json(directory/('generation-'+key+'.json'),event)
+                    if event['retry']:
+                        from .measurements import local_usage
+                        local_usage(store,job,key,{'usage':event['usage']},event['started'],event['seconds'],status='error')
+                        retries += 1
+                        count += 1
+                answer = await generate(provider,contract,body,contract.limits.steps-count+1,
+                                        max(0,(ceiling or 0)-errors-retries),log_generation)
+            else:
+                answer = await provider.chat(contract.model, body['messages'], contract.limits, tools=tools)
         except Exception as error:
             from .measurements import local_usage
             rejected_usage = getattr(provider,'last_usage',None) or {'input_tokens':None,'output_tokens':None,'cached_input_tokens':None}
@@ -486,8 +530,11 @@ async def implementation(store, job, provider, contract, sandbox):
             if not any(result.get('argv') == check.argv and result.get('exit_code') == 0
                     and not any(result.get(k) for k in ('timed_out', 'cancelled', 'output_truncated', 'denied'))
                     for result in worker_result['commands']):
-                raise ValueError('Agent did not complete the permitted acceptance command')
+                raise completed_failure(directory, 'Agent did not complete the permitted acceptance command')
     tasks.update(job, execution_status='finished', verification_status='running')
+    from .measurements import record
+    record(store,job['id'],job['attempt_id']+'.iterations','local_inference',
+           {'iterations':len(usage)},'observed','Completed provider receipts in this owned implementation attempt')
     worker_after = sandbox.read(name, owner, '/workspace/.', contract.limits.snapshot_bytes)
     if set(worker_after) - readable or set(worker_before) - set(worker_after):
         raise ValueError('Worker changed its permitted read/edit snapshot scope')
@@ -580,6 +627,8 @@ async def execute(store, job, transport=None, sandbox_factory=DockerSandbox):
                          evidence={'routing': request['routing'], 'cloud_usage': None})
             store.complete(job['id'], job['attempt_id'], result={'answer': answer, 'usage': None})
             return
+        from .telemetry import Store
+        Store(store.directory/'usage').ensure_capacity(reserve_bytes=262144)
         tasks.reserve(job)
         from .selective_resources import HostGuard
         guard = HostGuard(request['policy'].get('host_limits', {}), directory/'resources.jsonl')

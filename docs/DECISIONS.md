@@ -1,5 +1,15 @@
 # Companion architecture decisions
 
+## ADR 5: one local collector, observable existing execution
+
+The browser monitor shares the existing loopback OTLP listener and reads existing
+job/usage stores. It introduces no planner, executor, control API or independent
+knowledge database. Native views remain available. Scope, unknown counters and
+runtime drift must be visible. Direct implementation contracts do not require
+advisory calls. See [current inventory](LOCAL-FIRST-STATUS.md) and
+[operations](BROWSER-MONITOR.md). Keep Strata optional/disabled until matched
+evidence supports a benefit and its existing qualification blockers are resolved.
+
 ## ADR 1: retain Python and Tk
 
 The candidate retains the existing Python controller, Bridge and telemetry,

@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "skills": [
+    {
+      "id": "bounded-debugging",
+      "version": "0.1.0",
+      "path": "bounded-debugging/SKILL.md",
+      "sha256": "4e40a0848fd8302e4502c13e593727b3bfd7432224c5685e5ec4a51da16a9f1b",
+      "status": "reviewed",
+      "description": "Diagnose a bounded defect and validate a minimal change within an already authorized workspace and test contract.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "docs-evidence",
+      "version": "0.1.0",
+      "path": "docs-evidence/SKILL.md",
+      "sha256": "1e9c8a0afa14a7cb7f89bf430a047588e6507d5b01f371640696bfde42dd6b0c",
+      "status": "reviewed",
+      "description": "Find project documentation and explain architecture or behavior with bounded source evidence and dated verification.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "docs-maintenance",
+      "version": "0.1.0",
+      "path": "docs-maintenance/SKILL.md",
+      "sha256": "1eea42c4b15b6c462004e2d759b5d66bd2a67d04d80cd8c5ad88d1802d8f3d2a",
+      "status": "reviewed",
+      "description": "Update the affected maintained project records and OpenWiki after an authorized source or configuration change.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "memory-correction",
+      "version": "0.1.0",
+      "path": "memory-correction/SKILL.md",
+      "sha256": "6cf117eb29dbd6fc9c1391f636d39e7119bdc0984a3c3948b9f21c03eebdd9dc",
+      "status": "reviewed",
+      "description": "Review, correct or forget an authorized Open WebUI memory while retaining provenance and deletion scope.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "openwebui"
+      ],
+      "tools": [],
+      "permissions": [
+        "account-scoped memory operations, only when granted by runtime"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "review-diff",
+      "version": "0.2.0",
+      "path": "review-diff/SKILL.md",
+      "sha256": "59389b9688eea2c8fb19483f5f08eec3ffed1e10e5a8ac75d031dfc178ce285a",
+      "status": "reviewed",
+      "description": "Review an actual scoped diff against its objective and acceptance evidence without granting implementation authority.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "task-handoff",
+      "version": "0.2.0",
+      "path": "task-handoff/SKILL.md",
+      "sha256": "c00ecc52f7c0bb657fbfe89c1325ed1e7a363e8ffae66a977bb9b7b41bb3deef",
+      "status": "reviewed",
+      "description": "Prepare a bounded implementation plan or a source-linked task outcome for another authorized local runtime.",
+      "provenance": "Authored for this project from the user-approved local knowledge design; existing OmniLAB role/skill policy retained",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "repo-notes",
+      "version": "0.1.0",
+      "path": "repo-notes/SKILL.md",
+      "sha256": "b6a5aba94046eb5f4863ead0bf59237aa418197d7765039a9b8a720fabf8b680",
+      "status": "reviewed",
+      "description": "Maintain concise repository notes that route humans and agents to current sources without duplicating architecture.",
+      "provenance": "Project-authored instruction bundle; concepts reviewed against official Devin repo notes, review and security documentation on 2026-10-19. No upstream prompt copied.",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "security-review",
+      "version": "0.1.0",
+      "path": "security-review/SKILL.md",
+      "sha256": "8fdbe80bfa6a94cee8a9684e1aa924697eba47339af5a3a675a39a56f9595ea0",
+      "status": "reviewed",
+      "description": "Review an exact candidate for concrete security regressions and produce bounded threat narratives and draft fixes.",
+      "provenance": "Project-authored instruction bundle; concepts reviewed against official Devin repo notes, review and security documentation on 2026-10-19. No upstream prompt copied.",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "review-fix-tasks",
+      "version": "0.1.0",
+      "path": "review-fix-tasks/SKILL.md",
+      "sha256": "77ffaf11cc92d3fdfa2414a6c849db00fffbe6d7b5f52e3f1be3bc0348dea1e5",
+      "status": "reviewed",
+      "description": "Turn reviewed findings into scoped draft fix tasks returned to the originating interface, without starting repairs.",
+      "provenance": "Project-authored instruction bundle; concepts reviewed against official Devin repo notes, review and security documentation on 2026-10-19. No upstream prompt copied.",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    },
+    {
+      "id": "review-lessons",
+      "version": "0.1.0",
+      "path": "review-lessons/SKILL.md",
+      "sha256": "e40a072a3e50f4abc96e991de90fd762282c65a05f5e36849d0064b19242b431",
+      "status": "reviewed",
+      "description": "Propose reusable tests, rules or skills from recurring verified findings after independent supervisor review.",
+      "provenance": "Project-authored instruction bundle; concepts reviewed against official Devin repo notes, review and security documentation on 2026-10-19. No upstream prompt copied.",
+      "license": "MIT (repository LICENSE)",
+      "dependencies": [],
+      "runtimes": [
+        "codex",
+        "openwebui",
+        "local-advisory",
+        "openhands"
+      ],
+      "tools": [],
+      "permissions": [
+        "approved project read",
+        "existing runtime contract only"
+      ],
+      "execution_grants": false
+    }
+  ]
+}

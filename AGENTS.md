@@ -25,6 +25,11 @@ docs/RELEASE-READINESS.md for the current gates.
 
 ## Supervised local-first workflow
 
+Advisory is optional. Prefer a direct implementation contract for an independently
+verifiable task when its backend is qualified; direct Codex work remains available.
+Read docs/LOCAL-FIRST-STATUS.md for runtime drift and docs/BROWSER-MONITOR.md for
+accounting limits. Historical qualification does not authorize a changed runtime.
+
 The project model is qwen3.8:27b served by Ollama (output capped at 1536
 tokens, 65536 context, 28 GPU layers, draft 4, thinking off). Advisory work
 flows LAB -> Ollama; implementation flows LAB -> OpenHands -> Ollama. Codex

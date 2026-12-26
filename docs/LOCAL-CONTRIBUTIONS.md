@@ -1,5 +1,39 @@
 # Local-agent contribution ledger
 
+## Bounded small-task retest — 2026-10-29
+
+Codex implemented finite experimental repair/time ceilings and tests that existing
+profiles cannot be widened per job. The real model-free Docker/SDK preflight passed.
+The first live Qwen request stopped at the unchanged sustained RAM floor before a
+complete response or tool call. No local patch or Codex repair exists for this
+retest. Both stopped series and their cloud costs are retained in the
+[retest report](benchmarks/2026-10-29-small-task-retest.md). Full regression:
+733 passed, 42 skipped. This does not qualify the expanded profile for broad use.
+
+## Local-first modernization — 2026-10-29
+
+Qwen3.8 27B through the existing restricted OpenHands SDK/Ollama 0.40.11 path
+implemented strict token-counter validation in `codex_usage.py`. Its exact patch
+was independently accepted and integrated without Codex repair. Six responses
+reported 71,511 input and 540 output tokens. Protected tests and the surrounding
+36-test regression set passed after integration. These tokens are measured local
+work, not cloud tokens saved.
+
+The stream-selection candidate failed broader independent review after one local
+retry, despite passing its protected test. Its final patch was rejected. The
+correct Codex-only comparison implementation was adopted separately in
+`usage_report.py`. Numeric-configuration baseline work was also integrated from
+the accepted Codex-only arm; it is not attributed to Qwen. The initial numeric
+local attempt encountered a missing read-only import dependency and subsequently
+stopped at conservative context admission. Failed costs and preparation fixes
+remain in the [comparison report](benchmarks/2026-10-29-local-first.md).
+
+After these integrations, 101 focused configuration, telemetry, monitor, receipt
+and benchmark checks passed; one Windows symlink-privilege test skipped. Dashboard,
+accounting, packaging and knowledge integration changes are Codex-authored.
+The existing 698-pass/42-skip full regression run predates the final follow-ups;
+overlapping focused counts are not added to that total.
+
 The exact-context accounting implementation on 2026-10-13 used direct Codex work
 as explicitly required by the owner. No local delegation or inference occurred.
 The new counter and tests are Codex-authored; genuine tokenizer/handler parity is

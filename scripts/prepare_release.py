@@ -28,6 +28,11 @@ SYNTHETIC_MATCHES = {
 }
 SYNTHETIC_MATCHES |= {('scripts/prepare_release.py', label, value) for _,label,value in SYNTHETIC_MATCHES}
 
+# Fixed unprivileged container home, not a host user's personal directory.
+CONTAINER_MATCHES = {('deployment/OpenCode.Dockerfile', 'absolute_personal_unix_path', '/home/worker/'),
+                     ('deployment/compose.yaml', 'absolute_personal_unix_path', '/home/worker/')}
+CONTAINER_MATCHES |= {('scripts/prepare_release.py', label, value) for _,label,value in CONTAINER_MATCHES}
+
 
 def ignore_findings(root):
     ignore=pathspec.GitIgnoreSpec.from_lines((Path(root)/'.gitignore').read_text().splitlines())
@@ -87,6 +92,8 @@ def audit(root):
             for match in pattern.finditer(content):
                 if (name,label,match.group()) in SYNTHETIC_MATCHES:
                     reviewed.append(dict(file=name,pattern=label,reason='Reviewed synthetic path-security test input'))
+                elif (name,label,match.group()) in CONTAINER_MATCHES:
+                    reviewed.append(dict(file=name,pattern=label,reason='Fixed container-only home; no personal host path'))
                 else:
                     findings.append(dict(file=name,problem=label))
         if any(term in content.casefold() for term in terms):

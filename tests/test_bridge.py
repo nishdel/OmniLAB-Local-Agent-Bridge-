@@ -155,6 +155,31 @@ def test_selected_files_are_bounded_and_confined(tmp_path):
         read_selected(Config(data_dir=tmp_path), ["math.py"])
 
 
+@pytest.mark.parametrize('field', ['otel_port', 'timeout_seconds', 'poll_seconds'])
+@pytest.mark.parametrize('value', [True, False, None, '1', float('nan'), float('inf'), -float('inf')])
+def test_config_rejects_ambiguous_numeric_values(field, value):
+    with pytest.raises(ValueError):
+        Config(**{field: value})
+
+
+def test_config_numeric_boundaries_and_toml(tmp_path):
+    for value in (-1, 65536, 4318.5, 4318.0):
+        with pytest.raises(ValueError):
+            Config(otel_port=value)
+    for field, values in [('timeout_seconds', (.999, 600.001)), ('poll_seconds', (.499, 60.001))]:
+        for value in values:
+            with pytest.raises(ValueError):
+                Config(**{field: value})
+    for port in (0, 4318, 65535):
+        config = Config(otel_port=port, timeout_seconds=1.5, poll_seconds=.5)
+        assert config.otel_port == port and config.timeout_seconds == 1.5 and config.poll_seconds == .5
+    for field in ('otel_port', 'timeout_seconds', 'poll_seconds'):
+        file = tmp_path / 'numeric.toml'
+        file.write_text(f'{field} = true\n', encoding='utf-8')
+        with pytest.raises(ValueError):
+            load_config(file)
+
+
 def test_symlink_rejected(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()

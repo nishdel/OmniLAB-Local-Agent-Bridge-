@@ -13,6 +13,20 @@ def aggregate(rows):
     return {'records':len(rows),'tokens':fields}
 
 CATEGORIES = ('implementation', 'evaluation', 'operating', 'unattributed')
+CLOUD_SOURCE_PRIORITY = {'otel': 0, 'codex_json': 1, 'rollout': 2, 'codex_cli': 3}
+
+
+def select_streams(rows):
+    """Choose one observed stream per cloud session/model; never sum copies."""
+    streams = defaultdict(list)
+    for row in rows:
+        streams[(row['session_id'], row['model'], row['source'])].append(row)
+    selected = [r for r in rows if r['source'] == 'local']
+    for session, model in sorted({(s, m) for s, m, src in streams if src != 'local'}):
+        choices = [v for (s, m, src), v in streams.items() if (s, m) == (session, model) and src != 'local']
+        selected += min(choices, key=lambda v: (-sum(r['total_tokens'] or 0 for r in v),
+                        CLOUD_SOURCE_PRIORITY.get(v[0]['source'], len(CLOUD_SOURCE_PRIORITY)), v[0]['source']))
+    return selected
 
 
 def bind_usage(store, *, kind, session_id, run_id, category, evidence, logical_id=None, task_id=None):
@@ -65,15 +79,7 @@ def investment(store, since=0, cutoff=None, session_ids=None):
         rows=[r for r in rows if r['source']=='local' or r['session_id'] in session_ids]
     # Preserve the existing store's complete-stream preference: never add OTEL
     # and rollout observations of the same session/model.
-    streams=defaultdict(list)
-    for row in rows:
-        streams[(row['session_id'],row['model'],row['source'])].append(row)
-    selected=[]
-    groups={(s,m) for s,m,src in streams if src!='local'}
-    for session,model in groups:
-        choices=[v for (s,m,src),v in streams.items() if (s,m)==(session,model) and src!='local']
-        selected += max(choices,key=lambda v:(sum(r['total_tokens'] or 0 for r in v),v[0]['source']=='otel'))
-    selected += [r for r in rows if r['source']=='local']
+    selected = select_streams(rows)
     categories = attribute(usage, selected)
     grouped=defaultdict(list)
     for row in selected:

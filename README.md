@@ -19,15 +19,18 @@ evidence together, so a supervisor can inspect and accept each contribution.
 
 | I want to… | Start with |
 |---|---|
+| See agent history and measured usage | [Local browser monitor](docs/BROWSER-MONITOR.md) — on-demand loopback UI and recovery |
 | Try a small task with my local model | [Quickstart](docs/QUICKSTART.md) — submit an advisory, inspect the answer and record a review |
 | Use the dock, change models or recover a job | [User guide](docs/USER-GUIDE.md) and [troubleshooting](docs/TROUBLESHOOTING.md) |
 | Find Ollama, OpenHands or Strata | [Standalone access](docs/OPERATIONS.md) — application controls, browser availability and current blockers |
 | Understand the code and task boundaries | [Workflow walkthrough](docs/WORKFLOW.md) — source links, examples and verification |
 | Contribute a change | [Contributing](CONTRIBUTING.md) — isolated development, checks and review |
 
-Start with a focused advisory question and selected source. Use an exact installed
-model, inspect its saved answer against the source, then record your independent
-decision. **Finished generation is not accepted work.**
+Use a direct implementation contract for a bounded task when its backend is
+qualified, or choose an advisory question with selected source. Advisory is
+optional. Inspect saved output and test evidence before an independent decision.
+**Finished generation is not accepted work.** See the
+[current inventory and gaps](docs/LOCAL-FIRST-STATUS.md).
 
 Windows is the tested desktop target. The candidate needs Python 3.11+, a private
 LAB configuration/data store, Ollama and an installed completion model. The dock

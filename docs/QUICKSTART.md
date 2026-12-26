@@ -1,5 +1,9 @@
 # Companion quickstart (unreleased candidate)
 
+## Resuming travel/india-2026-12-26 on another Windows PC
+
+Git transfers source only. The global OmniLab MCP supervisor, private settings, jobs, local model and qualification stay on the original machine. Historical model references do not choose a worker. Follow the installation steps below. Before local implementation, check capabilities against that exact checkout for qualified Qwen 4 27B Coder, sandbox enabled and fallback disabled, then independently review.
+
 Use Windows with Python 3.11+ including Tcl/Tk, Git, Ollama and an installed
 completion model. Managed reviews require an authenticated Codex CLI. The
 tested CLI version and acceptance status are in [release readiness](RELEASE-READINESS.md).
